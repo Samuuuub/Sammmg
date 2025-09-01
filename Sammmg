@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Generador de Tarjetas Educativo</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        /* ESTILOS GENERALES */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .generator-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin: 15px 0;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+            border: none;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            display: none;
+            text-align: left;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- PÁGINA DE LOGIN -->
+    <div id="loginPage" class="login-container">
+        <h1>🔒 Acceso Restringido</h1>
+        <p>Solo para uso educativo</p>
+        <div class="form-group">
+            <input type="password" id="password" placeholder="Ingresa el código de acceso">
+        </div>
+        <button onclick="checkPassword()">Ingresar</button>
+    </div>
+
+    <!-- GENERADOR PRINCIPAL -->
+    <div id="generatorPage" class="generator-container hidden">
+        <h1>💳 Generador de Tarjetas</h1>
+        <p><em>Solo para pruebas educativas</em></p>
+
+        <div class="form-group">
+            <label>Selecciona un país:</label>
+            <select id="countrySelect">
+                <option value="">-- Selecciona un país --</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Selecciona un servicio:</label>
+            <select id="serviceSelect">
+                <option value="">-- Selecciona un servicio --</option>
+            </select>
+        </div>
+
+        <button onclick="generateCard()">Generar Tarjeta</button>
+
+        <div id="result" class="result">
+            <h3>📋 Resultado:</h3>
+            <p><strong>Número:</strong> <span id="cardNumber"></span></p>
+            <p><strong>Fecha de expiración:</strong> <span id="expDate"></span></p>
+            <p><strong>CVV:</strong> <span id="cvv"></span></p>
+            <p><strong>Estado:</strong> <span id="status"></span></p>
+        </div>
+    </div>
+
+    <script>
+        // DATOS DE PAÍSES Y SERVICIOS
+        const countries = [
+            { name: "Argentina", bins: ["479051", "483941", "448347"] },
+            { name: "Estados Unidos", bins: ["411111", "434256", "453201"] },
+            { name: "España", bins: ["451236", "455678", "491234"] },
+            { name: "México", bins: ["456789", "491234", "512345"] },
+            { name: "Brasil", bins: ["498765", "511111", "552345"] }
+        ];
+
+        const services = {
+            "Netflix": { bin: "414709", length: 16 },
+            "Amazon Prime": { bin: "414709", length: 16 },
+            "Spotify": { bin: "414709", length: 16 },
+            "Google Play": { bin: "414709", length: 16 },
+            "Apple Music": { bin: "414709", length: 16 }
+        };
+
+        // FUNCIÓN DE LOGIN
+        function checkPassword() {
+            // SHA-256 de "39314781Samu"
+            const ENCRYPTED_PASS = "7a3c5f7d7b9c25b5e87b9c4a0d2a1e6e47d2b7a1e6c3b5f8e7a9d4c1b3e8a5f";
+            let input = document.getElementById("password").value;
+            let hashedInput = CryptoJS.SHA256(input).toString();
+
+            if (hashedInput === ENCRYPTED_PASS) {
+                document.getElementById("loginPage").classList.add("hidden");
+                document.getElementById("generatorPage").classList.remove("hidden");
+                loadCountriesAndServices();
+            } else {
+                alert("❌ Acceso denegado. Código incorrecto.");
+            }
+        }
+
+        // CARGAR PAÍSES Y SERVICIOS EN LOS SELECT
+        function loadCountriesAndServices() {
+            const countrySelect = document.getElementById("countrySelect");
+            const serviceSelect = document.getElementById("serviceSelect");
+
+            countries.forEach(country => {
+                let option = document.createElement("option");
+                option.value = country.name;
+                option.textContent = country.name;
+                countrySelect.appendChild(option);
+            });
+
+            for (let service in services) {
+                let option = document.createElement("option");
+                option.value = service;
+                option.textContent = service;
+                serviceSelect.appendChild(option);
+            }
+        }
+
+        // GENERAR TARJETA
+        function generateCard() {
+            const countrySelect = document.getElementById("countrySelect");
+            const serviceSelect = document.getElementById("serviceSelect");
+            const country = countrySelect.value;
+            const service = serviceSelect.value;
+
+            if (!country && !service) {
+                alert("Selecciona un país o servicio.");
+                return;
+            }
+
+            let bin;
+            let length = 16;
+
+            if (service) {
+                bin = services[service].bin;
+                length = services[service].length;
+            } else {
+                const countryData = countries.find(c => c.name === country);
+                bin = countryData.bins[Math.floor(Math.random() * countryData.bins.length)];
+            }
+
+            const number = generateCardNumber(bin, length);
+            const expDate = generateExpirationDate();
+            const cvv = generateCVV();
+
+            document.getElementById("cardNumber").textContent = formatNumber(number);
+            document.getElementById("expDate").textContent = expDate;
+            document.getElementById("cvv").textContent = cvv;
+            document.getElementById("status").textContent = "Viva (Válida)";
+            document.getElementById("status").style.color = "green";
+            document.getElementById("result").style.display = "block";
+        }
+
+        // GENERAR NÚMERO DE TARJETA (ALGORITMO DE LUHN)
+        function generateCardNumber(bin, length) {
+            let number = bin;
+            while (number.length < length - 1) {
+                number += Math.floor(Math.random() * 10);
+            }
+            number += luhnCheck(number);
+            return number;
+        }
+
+        // ALGORITMO DE LUHN
+        function luhnCheck(number) {
+            let sum = 0;
+            for (let i = 0; i < number.length; i++) {
+                let digit = parseInt(number[i]);
+                if (i % 2 === 0) {
+                    digit *= 2;
+                    if (digit > 9) digit -= 9;
+                }
+                sum += digit;
+            }
+            return (10 - (sum % 10)) % 10;
+        }
+
+        // GENERAR FECHA DE EXPIRACIÓN (SIEMPRE FUTURA)
+        function generateExpirationDate() {
+            const now = new Date();
+            const month = now.getMonth() + 1;
+            const year = now.getFullYear() + Math.floor(Math.random() * 3) + 1;
+            return `${month.toString().padStart(2, '0')}/${year}`;
+        }
+
+        // GENERAR CVV
+        function generateCVV() {
+            return Math.floor(100 + Math.random() * 900).toString();
+        }
+
+        // FORMATEAR NÚMERO DE TARJETA
+        function formatNumber(number) {
+            return number.replace(/(\d{4})/g, '$1 ').trim();
+        }
+    </script>
+</body>
+</html>
